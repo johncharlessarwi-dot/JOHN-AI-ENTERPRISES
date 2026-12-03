@@ -1,12 +1,34 @@
-import {normalizeTanzaniaPhone} from './phoneNormalization';
-import {validateOutgoingText} from './outboundLength';
-export function parseOutboundRequest(input: unknown): {recipient:string; messageBody:string; options:Record<string,never>} | null {
- if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
- const source=input as Record<string,unknown>;
- if (typeof source.recipient !== 'string' || typeof source.messageBody !== 'string') return null;
- const recipient=normalizeTanzaniaPhone(source.recipient);
- const messageBody=source.messageBody;
- if (!recipient || !validateOutgoingText(messageBody)) return null;
- if (source.options != null && (typeof source.options !== 'object' || Array.isArray(source.options) || Object.keys(source.options as object).length !== 0)) return null;
- return {recipient,messageBody,options:{}};
+import { normalizeTanzaniaPhone } from './phoneNormalization';
+import { validateOutgoingText } from './outboundLength';
+
+function ownDataValue(source: object, key: string): unknown {
+  const descriptor = Object.getOwnPropertyDescriptor(source, key);
+  return descriptor && Object.hasOwn(descriptor, 'value') ? descriptor.value : undefined;
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+export function parseOutboundRequest(input: unknown): { recipient: string; messageBody: string; options: Record<string, never> } | null {
+  try {
+    if (!isPlainRecord(input)) return null;
+    const recipientInput = ownDataValue(input, 'recipient');
+    const messageBody = ownDataValue(input, 'messageBody');
+    const options = ownDataValue(input, 'options');
+    if (typeof recipientInput !== 'string' || typeof messageBody !== 'string') return null;
+
+    const recipient = normalizeTanzaniaPhone(recipientInput);
+    if (!recipient || !validateOutgoingText(messageBody)) return null;
+
+    if (options !== undefined && options !== null) {
+      if (!isPlainRecord(options) || Reflect.ownKeys(options).length !== 0) return null;
+    }
+    return { recipient, messageBody, options: {} };
+  } catch {
+    // Untrusted proxy traps and reflection errors must fail closed.
+    return null;
+  }
 }
