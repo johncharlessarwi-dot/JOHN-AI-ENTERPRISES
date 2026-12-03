@@ -3,7 +3,9 @@ import { validateOutgoingText } from './outboundLength';
 
 function ownDataValue(source: object, key: string): unknown {
   const descriptor = Object.getOwnPropertyDescriptor(source, key);
-  return descriptor && Object.hasOwn(descriptor, 'value') ? descriptor.value : undefined;
+  if (!descriptor) return undefined;
+  if (!Object.hasOwn(descriptor, 'value')) throw new TypeError('Accessor-backed request field');
+  return descriptor.value;
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
