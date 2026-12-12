@@ -10,6 +10,8 @@
 
 # JOHN AI ENTERPRISES
 
+[![Proprietary License](https://img.shields.io/badge/license-Proprietary-red.svg)](LICENSE)
+
 Project documentation for this repository. Review the source code and configuration before running or deploying. Do not commit credentials.
 
 ---
